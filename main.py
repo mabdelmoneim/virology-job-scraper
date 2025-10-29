@@ -22,15 +22,26 @@ def get_jobs():
         for item in soup.select('.lister__item')[:10]:
             title_tag = item.select_one('.lister__header a')
             title = title_tag.text.strip() if title_tag else ''
-            link = 'https://www.nature.com' + title_tag['href'] if title_tag else ''
+            link = title_tag['href'] if title_tag else ''
+            if link and not link.startswith('http'):
+                link = 'https://www.nature.com' + link
+
             meta = item.select('.lister__meta .lister__meta-item')
             company = meta[0].text.strip() if len(meta) > 0 else ''
             location = meta[1].text.strip() if len(meta) > 1 else ''
+            date_posted = item.select_one('.lister__meta .lister__meta-item--posted')
+            date = date_posted.text.strip() if date_posted else 'N/A'
+
+            summary_tag = item.select_one('.lister__body')
+            summary = summary_tag.text.strip() if summary_tag else 'No summary available.'
+
             jobs.append({
                 "source": "Nature Careers",
                 "title": title,
                 "company": company,
                 "location": location,
+                "date_posted": date,
+                "summary": summary,
                 "url": link
             })
     except Exception as e:
@@ -45,14 +56,22 @@ def get_jobs():
         for item in soup2.select('.job-info')[:10]:
             title_tag = item.select_one('.job-title a')
             title = title_tag.text.strip() if title_tag else ''
-            link = 'https://sciencejobs.org' + title_tag['href'] if title_tag else ''
+            link = title_tag['href'] if title_tag else ''
+            if link and not link.startswith('http'):
+                link = 'https://sciencejobs.org' + link
+
             company = item.select_one('.job-company')
             location = item.select_one('.job-location')
+            date_tag = item.select_one('.job-date')
+            summary_tag = item.select_one('.job-desc p')
+
             jobs.append({
                 "source": "ScienceJobs.org",
                 "title": title,
                 "company": company.text.strip() if company else '',
                 "location": location.text.strip() if location else '',
+                "date_posted": date_tag.text.strip() if date_tag else 'N/A',
+                "summary": summary_tag.text.strip() if summary_tag else 'No summary available.',
                 "url": link
             })
     except Exception as e:
@@ -60,5 +79,7 @@ def get_jobs():
 
     return jsonify({"keyword": keyword, "results": jobs})
 
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=10000)
+
